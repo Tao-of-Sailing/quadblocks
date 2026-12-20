@@ -37,11 +37,12 @@ RESULT PASS [[13, 5, 2], [13, 8, 4], [13, 5, 4], [13, 7, 4]]
 
 同日较早的独立混合版在同一台机器上通过四开验收：核实落地 `38` 次（Jev `23`、快算 `15`），核实消行 `8` 行，后续响应中位数 `191 ms`，六进程物理足迹采样峰值 `16.01 GB`。仓库首屏 5 秒动图（标题「四窗方块」）录自早期版本，与两次验收局彼此独立；各局方块序列与运行时长随机，横向仅作各自完成度记录。
 
-## 2026-12-21 公开发布整理增量
+## 2026-12-21 公开发布整理与线上复验
 
-- 源码仓迁移至独立公开仓库目录并初始化干净 Git 历史，补齐逐字节官方 `Apache-2.0` `LICENSE`、`NOTICE`、`BRAND_POLICY.md`、`CONTRIBUTING.md`、`SECURITY.md`、中英双语 `README`、`docs/media/four-android-windows.gif`、`docs/assets/social-preview-quadblocks.png` 与 `App/App.swift` 零外网「关于与许可」菜单弹窗。
-- 核心目录 `Engine/Android/`、`Runtime/Bridge/`、`Runtime/Engine.swift`、`Game/`、`Model/`、`Tests/` 保持零改动。
-- 公开打包自检与线上复验结果将在推送并实景检查后补录于本节下方。
+- 源码仓迁移至独立公开仓库目录并初始化干净 Git 历史（首发提交 `4e5f3d6` / 标签 `v1.0.0`），补齐逐字节官方 `Apache-2.0` `LICENSE`、`NOTICE`、`BRAND_POLICY.md`、`CONTRIBUTING.md`、`SECURITY.md`、中英双语 `README`、`docs/media/four-android-windows.gif`、`docs/assets/social-preview-quadblocks.png` 与 `App/App.swift` 零外网「关于与许可」菜单弹窗。
+- 核心目录 `Engine/Android/`、`Runtime/Bridge/`、`Runtime/Engine.swift`、`Game/`、`Model/`、`Tests/` 与原始交付件逐文件比对零改动。
+- **本地验证**：`python3 scripts/verify.py` 全部通过（含 5 组 Swift 控制器测试与 100 步几何回归消 39 行）；`swiftc -target arm64-apple-macosx14.0 -O -whole-module-optimization -warnings-as-errors` 全量编译通过；`audit_repo.py` 扫描 59 文件（8 Markdown），`0 warnings, 0 errors`；隐私、禁用 AI 腔与 Emoji 扫描 0 命中。
+- **线上复验**：12 个仓库/raw 资源 URL（含 `banner-quadblocks-{light,dark}.png`、`L1`、`Tao.S + Z1`、`four-android-windows.gif`、`social-preview-quadblocks.png`、`README.zh-CN.md`、`v1.0.0` Release 与 `Tao-of-Sailing` 主页）均返回 HTTP `200`；GitHub 识别 SPDX 为 `Apache-2.0`；`gh release download v1.0.0` 与 `shasum -a 256 -c` 回环校验双双 `OK`；浏览器在 `1440×900`、`768×1024`、`375×812` 三档宽度复验无破图、无横向溢出。
 
 ## 尚未实测的环境与项目
 
