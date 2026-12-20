@@ -1,0 +1,147 @@
+--- a/src/devices/src/virtio/gpu/virtio_gpu.rs
++++ b/src/devices/src/virtio/gpu/virtio_gpu.rs
+@@ -397,6 +397,9 @@
+             .set_default_component(RutabagaComponentType::Rutabaga2D)
+             .set_use_egl(config.use_egl)
+             .set_use_gles(config.use_gles)
++            .set_renderer_features(Some(
++                "GuestVulkanOnly:enabled;GuestVulkanMaxApiVersion:1.3".into(),
++            ))
+             .set_use_surfaceless(config.use_surfaceless)
+             .set_use_render_server(use_render_server);
+ 
+@@ -951,6 +954,43 @@
+             resource.size
+         );
+ 
++        // On macOS gfxstream provides Metal-backed memory, not a DMA-BUF.
++        #[cfg(target_os = "macos")]
++        if prot == (libc::PROT_READ | libc::PROT_WRITE) {
++            let mapping = self.rutabaga.map(resource_id)?;
++            let (tx, rx) = unbounded();
++            if mapping.ptr == 0
++                || resource.size == 0
++                || mapping.size < resource.size
++                || (mapping.ptr | guest_addr | resource.size) & 0x3fff != 0
++                || self
++                    .map_sender
++                    .send(WorkerMessage::GpuAddMapping(
++                        tx,
++                        mapping.ptr,
++                        guest_addr,
++                        resource.size,
++                        true,
++                    ))
++                    .is_err()
++                || rx.recv() != Ok(true)
++            {
++                eprintln!(
++                    "gfxstream mapping failed: {} of {}, alignment {}",
++                    resource.size,
++                    mapping.size,
++                    mapping.ptr & 0x3fff
++                );
++                let _ = self.rutabaga.unmap(resource_id);
++                return Err(ErrUnspec);
++            }
++            resource.rutabaga_external_mapping = true;
++            resource.shmem_offset = Some(offset);
++            return Ok(OkMapInfo {
++                map_info: map_info & RUTABAGA_MAP_CACHE_MASK,
++            });
++        }
++
+         let export = self
+             .rutabaga
+             .export_blob(resource_id)
+@@ -1035,7 +1075,7 @@
+             .ok_or(ErrInvalidResourceId)?;
+ 
+         // A later map at this offset can replace a placement that cleanup couldn't release.
+-        let Some(offset) = resource.shmem_offset.take() else {
++        let Some(offset) = resource.shmem_offset else {
+             return Ok(OkNoData);
+         };
+ 
+@@ -1062,7 +1102,13 @@
+             }
+         }
+ 
+-        Self::release_blob_placement(addr, resource.size)?;
++        if resource.rutabaga_external_mapping {
++            self.rutabaga.unmap(resource_id)?;
++            resource.rutabaga_external_mapping = false;
++        } else {
++            Self::release_blob_placement(addr, resource.size)?;
++        }
++        resource.shmem_offset = None;
+ 
+         Ok(OkNoData)
+     }
+--- a/src/devices/src/virtio/gpu/worker.rs
++++ b/src/devices/src/virtio/gpu/worker.rs
+@@ -140,7 +140,10 @@
+ 
+                 virtio_gpu.resource_create_3d(resource_id, resource_create_3d)
+             }
+-            GpuCommand::ResourceUnref(info) => virtio_gpu.unref_resource(info.resource_id),
++            GpuCommand::ResourceUnref(info) => {
++                virtio_gpu.resource_unmap_blob(info.resource_id, &self.shm_region.region)?;
++                virtio_gpu.unref_resource(info.resource_id)
++            }
+             GpuCommand::SetScanout(info) => virtio_gpu.set_scanout(
+                 info.scanout_id,
+                 info.resource_id,
+--- a/src/libkrun/src/api/device_builders.rs
++++ b/src/libkrun/src/api/device_builders.rs
+@@ -2108,6 +2108,7 @@
+             /// DRM native contexts (virglrenderer).
+             const DRM                = 0x040;
+             const GFXSTREAM_GLES     = 0x100;
++            const GFXSTREAM_COMPOSER = 0x200;
+         }
+     }
+ }
+--- a/src/libkrun/src/vmm/builder.rs
++++ b/src/libkrun/src/vmm/builder.rs
+@@ -1677,10 +1677,15 @@
+         KernelFormat::Raw => unreachable!(),
+         #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
+         KernelFormat::Raw => {
+-            let data: Vec<u8> = std::fs::read(external_kernel.path.clone())
++            // Read into guest RAM directly. A temporary Vec retains the complete
++            // uncompressed kernel in Darwin's large-allocation cache after boot.
++            let mut file = std::fs::File::open(&external_kernel.path)
+                 .map_err(StartMicrovmError::RawOpenKernel)?;
+-            guest_mem.write(&data, GuestAddress(0x8000_0000)).unwrap();
+-            (GuestAddress(0x8000_0000), 0x8000_0000 + data.len() as u64)
++            let len = file.metadata().map_err(StartMicrovmError::RawOpenKernel)?.len();
++            let entry = GuestAddress(0x8000_0000);
++            guest_mem.read_exact_volatile_from(entry, &mut file, len as usize)
++                .map_err(|e| StartMicrovmError::RawOpenKernel(io::Error::other(e)))?;
++            (entry, entry.0 + len)
+         }
+         #[cfg(target_arch = "x86_64")]
+         KernelFormat::Elf => {
+--- a/src/libkrun/src/vmm/macos/vstate.rs
++++ b/src/libkrun/src/vmm/macos/vstate.rs
+@@ -114,6 +114,19 @@
+     let mut addr = guest_addr;
+     while addr < end {
+         let block_end = (addr + 1).next_multiple_of(RECLAIM_BLOCK_SIZE).min(end);
++        unsafe extern "C" {
++            fn replace_ram(dst: *mut u8, size: usize) -> i32;
++        }
++        if unsafe {
++            replace_ram(
++                host_addr.add((addr - guest_addr) as usize),
++                (block_end - addr) as usize,
++            )
++        } == 0
++        {
++            addr = block_end;
++            continue;
++        }
+         // SAFETY: the block is within the range, which the caller vouches for.
+         let ret = unsafe {
+             libc::mmap(

@@ -1,0 +1,22 @@
+QuadBlocks
+Repository: https://github.com/Tao-of-Sailing/quadblocks
+Copyright 2026 Tao-of-Sailing (航道 Tao.S)
+
+This product includes original Swift, Rust, Python, shell scripts, tests,
+and documentation authored for Tao-of-Sailing (航道 Tao.S), licensed under
+the Apache License, Version 2.0 (see LICENSE).
+
+Adapted upstream components shipped as source or patch:
+- Inquiline v0.16.0 (Runtime/Bridge/*.swift) — Apache-2.0
+  Notice preserved in Notices/Inquiline.txt
+- libkrun v2.0.0 (Engine/Android/libkrun.patch) — Apache-2.0
+  Notice preserved in Notices/libkrun.txt
+
+Consistent with Section 6 of the Apache License, Version 2.0, the license
+does not grant trademark rights in the names, emblems, seals, or branded
+banners of Tao-of-Sailing (航道 Tao.S). See BRAND_POLICY.md for brand asset
+boundaries and third-party trademark notices.
+
+Third-party dependencies fetched at prepare/build time, open-source font
+attributions, and demo media provenance are listed in THIRD_PARTY_NOTICES.md
+and ASSET_PROVENANCE.md.

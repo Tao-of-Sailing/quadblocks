@@ -1,0 +1,12 @@
+[package]
+name = "zjr"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+krun = { package = "libkrun", path = "../../.build/next/libkrun-main/src/libkrun", default-features = false, features = ["blk", "net", "gpu-gfxstream"] }
+libc = "0.2"
+
+[build-dependencies]
+cc = "1"

@@ -1,0 +1,214 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/banners/banner-quadblocks-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/banners/banner-quadblocks-light.png" />
+    <img alt="quadblocks · 航道 Tao.S" src="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/banners/banner-quadblocks-light.png" width="100%" />
+  </picture>
+</p>
+
+# quadblocks
+
+**在一台 Apple Silicon Mac 上同时运行四个独立 Android 系统，用一个本地 OmniJev 模型分窗操作四局 BlockDrop。**
+
+**QuadBlocks** 是基于 Swift/AppKit 与 Rust/libkrun 的原生 macOS 桌面应用：四个 Android 虚拟机并排运行，共用一个本机 Python 推理进程并配合几何规划分别操作各自棋盘。日常推理在本机完成，零云端 API Token。
+
+[实测记录](docs/VALIDATION.md) · [第三方许可](THIRD_PARTY_NOTICES.md) · [素材来源](ASSET_PROVENANCE.md) · [品牌政策](BRAND_POLICY.md) · [发行页](https://github.com/Tao-of-Sailing/quadblocks/releases)
+
+[![航道 Tao.S](https://img.shields.io/badge/%E8%88%AA%E9%81%93-Tao.S-C88A3B?style=flat-square&labelColor=1D2F38)](https://github.com/Tao-of-Sailing)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-586B72?style=flat-square&labelColor=1D2F38)](LICENSE)
+[![macOS arm64](https://img.shields.io/badge/macOS-14%2B_arm64_target-5C95A8?style=flat-square&labelColor=1D2F38)](#快速上手macos)
+[![Stack](https://img.shields.io/badge/Swift_%2B_Rust_%2B_Python-source--only-5C95A8?style=flat-square&labelColor=1D2F38)](#你需要准备什么--仓库包含什么)
+[![Android](https://img.shields.io/badge/VMs-4%C3%97_Android_15-5C95A8?style=flat-square&labelColor=1D2F38)](#工作原理)
+
+[English](README.md) | **简体中文**
+
+---
+
+![QuadBlocks 早期版本四窗独立运行 Android 并分别操作 BlockDrop 的 5 秒实机演示](docs/media/four-android-windows.gif)
+
+*5 秒原速（1×）实机片段，录自早期混合版（窗口标题为「四窗方块」，简体中文界面），截取原片 `01:09.000–01:14.000` 并归一化为 `00:00–00:05`（`800×894`、60 帧、无音轨；独立于 2026-12-20 验收局）。这 5 秒内四窗核实块数各自独立推进：`01` 为 102→104、`02` 为 104→106（`Lines 3→4`）、`03` 为 92→93（`Lines 5→6`）、`04` 为 98→100（`Lines 5→6`）。**BlockDrop** 游戏画面版权归原权利人所有，不在本仓库 Apache-2.0 授权范围内。同源 `1600×1788` 高清 MP4 附于 [Release v1.0.0](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.0.0)。*
+
+---
+
+## 核心亮点
+
+1. **Rust / `libkrun` 四开独立 Android**：每个窗口拥有独立虚拟磁盘、原生 `576×1024` 帧流、输入连接与盘锁。
+2. **一个本机 OmniJev 模型，四路分窗决策**：单进程通过本机管道轮询待选窗口，结合几何规划择优或核准落点，日常推理零云端 Token。
+3. **落地回读与随时接管**：每次发键前校验会话与接管代次并拦截过期回复，下一块出现且堆面相符才计入落地；支持单窗交还手动（其余三窗继续），以及 `Esc` / `⌘.` 全局停止助手（虚拟机保持运行）。
+
+## 工作原理
+
+```text
+4 个独立 Android 虚拟机（各自独立磁盘、576×1024 原生帧与输入连接）
+        │
+        ▼
+  Game/Reader.swift  ──►  Game/Plan.swift（按空洞、起伏、堆高与消行保留最多 2 个候选）
+        │
+        ▼
+  Game/Coordinator.swift（轮询队列） ──► 1 个本地 OmniJev 进程（sandbox-exec: deny network*）
+        │                                  ▲ 排队超 5.5 s、活动块顶行 ≥ 9 或弃选时
+        ▼                                  │ 回退至几何快算
+  Game/Turn.swift & WindowPilot.swift（核对代次与画面、发键执行、回读确认落地）
+```
+
+- **混合架构分工**：几何规划器负责生成和筛选候选落点，OmniJev 负责多候选择优或单候选核准（两者均计入 `Jev`）。排队超过 `5.5 s`、活动块顶行达到 `9` 或模型弃选时可直接采用几何快算；模型进程异常退出时助手停止。
+- **适配范围**：针对 **BlockDrop 1.0.82**（`versionCode 792`）默认浅色界面定制。
+
+## 你需要准备什么 / 仓库包含什么
+
+本仓库采用**源码优先**方式发布，Git 与 Release 均不包含预编译 `.app`、APK、Android 镜像、虚拟磁盘或模型权重。
+
+| 需在本机准备 | 仓库内包含 |
+| --- | --- |
+| Apple Silicon Mac（部署目标 `macOS 14+`）、APFS、至少 `20 GiB` 可用空间（实测机为 `32 GiB`） | Swift/AppKit 桌面壳（`App/`）、读图规划与控制器（`Game/`）、运行时与 Inquiline 适配（`Runtime/`） |
+| **Inquiline 0.16.0**（安装于 `/Applications` 或 `~/Applications`；自定义路径见 `scripts/environment.example.sh`） | Rust 虚拟化引擎封装与 `libkrun` 补丁（`Engine/`） |
+| Xcode Command Line Tools、Python 3.13、Java、Android SDK Build Tools 35.0.0（`apksigner`）、Rust 工具链（`aarch64-unknown-linux-musl` 目标） | 本机模型子进程、源码清单与沙盒封装（`Model/`） |
+| 首次运行 `./prepare.command` 联网拉取固定版本依赖（`libkrun`、Fedora `virtio_mmio.ko`、F-Droid BlockDrop APK、Python 依赖与 OmniJev / Qwen3.5-0.8B 权重） | 便携校验脚本、单元测试、临时盘四开验收脚本（`scripts/`、`Tests/`）与 `Apache-2.0` 许可文件 |
+
+## 快速上手（macOS）
+
+### 1. 便携源码自检（任意装有 Python 3 的系统）
+
+检查文件清单、UTF-8 无 BOM、隐私模式、相对链接、Python 语法、SHA-256 锁定值与上游许可摘要；在装有 Swift 的 macOS 上自动追加控制器单元测试，无需下载模型或启动虚拟机。
+
+**Bash / Zsh**
+
+```bash
+python3 scripts/verify.py
+```
+
+**PowerShell**
+
+```powershell
+python scripts/verify.py
+```
+
+*非 macOS 环境仅执行静态检查，Windows 或 Linux 无法编译运行本应用。*
+
+### 2. 环境检查、准备、测试、构建与启动
+
+**Bash / Zsh（macOS）**
+
+```bash
+./doctor.command
+./prepare.command
+./test.command
+./build.command
+open dist/QuadBlocks.app
+```
+
+**macOS 上的 PowerShell**
+
+```powershell
+zsh ./doctor.command
+zsh ./prepare.command
+zsh ./test.command
+zsh ./build.command
+open ./dist/QuadBlocks.app
+```
+
+- 自定义 Inquiline 或 Android SDK 路径时，可参照 `scripts/environment.example.sh` 在当前终端导出环境变量，再运行 `./dist/QuadBlocks.app/Contents/MacOS/QuadBlocksDesktop` 继承变量。
+- 使用 `rustup` 时需先执行 `rustup target add aarch64-unknown-linux-musl`；实测工具链为 Rust `1.100.1`（edition 2024，`File.try_lock`）。
+- `./prepare.command` 首次执行需要联网并校验摘要；完成后可离线编译与运行日常推理。
+- 构建产物使用本机临时签名（`codesign --sign -`），未经 Apple 公证。
+
+### 3. 独立临时盘四开验收
+
+```bash
+python3.13 Tests/live.py
+```
+
+脚本会把准备阶段生成的空白模板克隆为 `/tmp` 下的四张 APFS 临时盘，以 `--measure` 启动验收，每约 `5 s` 记录六进程物理足迹，退出时自动清理临时盘。
+
+## 操作与存档
+
+| 操作 | 效果 |
+| --- | --- |
+| 启动应用 | 四台 Android 依次开机，助手默认暂停；失败窗口可单独重试 |
+| `Jev 四路接管` | 启用四路助手（首次加载模型期间游戏继续运行） |
+| 单窗切换 / 点击棋盘 | 在助手与手动操作间切换单窗（`←`/`→` 移动、`X` 旋转、空格直落） |
+| `自动再来` | 默认开启，结算页自动开始新局 |
+| `Esc` 或 `⌘.` | 停止派发新动作，虚拟机与游戏重力继续运行 |
+| `⌘Q` | 保存状态并等待虚拟机正常关机后退出 |
+| 菜单栏 → `关于 QuadBlocks` / `许可与说明` | 离线查看版本、开源许可与第三方致谢摘要 |
+
+持久化存档位于 `~/Library/Application Support/QuadBlocksStandalone/792/{1..4}`，模型环境位于 `OmniJev`。同一磁盘请勿被两个实例同时打开。
+
+## 验证结果与适用边界
+
+完整记录、历史基线与口径说明见 [docs/VALIDATION.md](docs/VALIDATION.md)。
+
+**2026-12-20 隔离实测**（Apple M5、`32 GiB`、macOS `26.6`、Swift `6.3.3`、Rust `1.100.1`、Python `3.13.17`、Inquiline `0.16.0`、Android 15、BlockDrop `1.0.82 / 792`、本地 OmniJev）：
+
+| 窗口 | 核实落地 | Jev | 快算 | 核实消行 | 收到帧数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 13 | 5 | 8 | 2 | 206 |
+| 2 | 13 | 8 | 5 | 4 | 234 |
+| 3 | 13 | 5 | 8 | 4 | 260 |
+| 4 | 13 | 7 | 6 | 4 | 289 |
+| 合计 | **52** | **25** | **27** | **14** | **989** |
+
+- **耗时与内存**：四窗就绪 `41.43 s`，接管后 `27.30 s` 达标。模型共返回 `52` 次回复（与落地数各自独立统计）：首答 `7.43 s`，后续 `51` 次中位数 `196 ms`、P95 `226 ms`。六进程物理足迹采样峰值 `16.06 GB`（十进制，受共享页、压缩与交换影响）。
+- **同机早期混合版基线**：核实落地 `38` 次（Jev `23`、快算 `15`）、消行 `8` 行、后续响应中位数 `191 ms`、采样峰值 `16.01 GB`。
+
+**边界与未测项**：
+- 面向 BlockDrop 的混合控制应用（单模型轮询 + 几何规划），不含通用手机代理、四模型并行推理或纯模型独立消行。
+- 本轮呈现回调计数为 `0`，暂无法报告有效显示帧率与呈现延迟。
+- 尚未验证：第二台无缓存 Mac 从零安装、非默认 Inquiline 路径、`macOS 14` 最低系统版本、低于 `32 GiB` 内存规格、PowerShell 入口、长稳、全套人工键鼠、无障碍、多屏缩放、Developer ID 签名与 Apple 公证。
+
+## 许可、品牌与第三方致谢
+
+- **原创源码、脚本与文档（[LICENSE](LICENSE) · [NOTICE](NOTICE)）**：采用 **Apache License 2.0**（`Copyright 2026 Tao-of-Sailing (航道 Tao.S)`）；随源码交付的改编部分 `Runtime/Bridge/`（Inquiline 0.16.0）与 `Engine/Android/libkrun.patch`（libkrun 2.0.0）沿用各自上游 **Apache-2.0**。
+- **品牌政策（[BRAND_POLICY.md](BRAND_POLICY.md)）**：依据 Apache-2.0 第 6 条，`航道 Tao.S` / `Tao.S` 名称、`L1` 标志、`Z1` 篆印、仓库横幅与社交预览框架保留版权；对外分发的修改分叉请另起名称并移除官方品牌标识。
+- **第三方依赖与素材边界**：依赖许可明细（含 `tqdm` `MPL-2.0 AND MIT`、`magma-gpu` 正文缺口、`winapi-*-gnu` 跨平台锁项、`OmniJev` 附注差异与 5 套 `SIL OFL 1.1` 字体致谢）见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；演示素材与 BlockDrop 画面权属边界见 [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md)。
+
+<details>
+<summary><b>仓库结构</b></summary>
+
+```text
+quadblocks/
+├── App/                           # Swift/AppKit 桌面壳、坐标映射、实测钩子与离线关于弹窗
+├── Engine/                        # Rust/libkrun 引擎封装、补丁、权限配置与构建脚本
+├── Game/                          # 读图、几何规划、轮询调度、Turn 与 WindowPilot
+├── Model/                         # 本机禁网 OmniJev 子进程、源码/权重拉取与 SHA-256 清单
+├── Runtime/                       # 虚拟机生命周期与 Inquiline 0.16.0 适配桥接文件
+├── Notices/                       # 上游 Apache-2.0 原文（Inquiline、libkrun）
+├── Tests/                         # 单元测试、合成棋盘探针、Footprint 与 live.py 验收脚本
+├── scripts/                       # verify.py、env.sh、environment.example.sh、disks.py
+├── docs/                          # VALIDATION.md、首屏动图与 OG 社交预览图
+├── *.command                      # doctor、prepare、test、build 入口脚本（zsh）
+├── README.md / README.zh-CN.md    # 中英双语首页
+├── LICENSE / NOTICE               # 官方逐字节 Apache-2.0 与归属声明
+├── BRAND_POLICY.md                # 品牌标识与第三方商标边界
+├── THIRD_PARTY_NOTICES.md         # 全量依赖与 SIL OFL 1.1 字体审计
+├── ASSET_PROVENANCE.md            # 素材规格、剪辑窗口与权属记录
+└── CONTRIBUTING.md / SECURITY.md  # 贡献指引与私密漏洞上报
+```
+
+</details>
+
+---
+
+<table width="100%">
+  <tr>
+    <td align="left" valign="middle">
+      <a href="https://github.com/Tao-of-Sailing">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/logo/logo-icon-inverse.svg" />
+          <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/logo/logo-icon.svg" />
+          <img alt="航道 Tao.S" src="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/logo/logo-icon.svg" width="26" align="absmiddle" />
+        </picture>
+      </a>
+      &nbsp;<strong>航道 Tao.S</strong> · 顺风轻舵，自然而为。 · <em>Light on the helm, moving with the wind.</em>
+    </td>
+    <td align="right" valign="middle" width="210">
+      <a href="https://github.com/Tao-of-Sailing">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/signature/signature-inverse.svg" />
+          <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/signature/signature-primary.svg" />
+          <img alt="Tao.S 航道签名" src="https://raw.githubusercontent.com/Tao-of-Sailing/Tao-of-Sailing/main/assets/signature/signature-primary.svg" width="184" />
+        </picture>
+      </a>
+    </td>
+  </tr>
+</table>
