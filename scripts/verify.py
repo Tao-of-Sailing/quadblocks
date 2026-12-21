@@ -17,14 +17,14 @@ REQUIRED = """
 README.md README.zh-CN.md LICENSE NOTICE BRAND_POLICY.md CONTRIBUTING.md SECURITY.md
 docs/VALIDATION.md docs/media/four-android-windows.gif docs/assets/social-preview-quadblocks.png
 THIRD_PARTY_NOTICES.md ASSET_PROVENANCE.md scripts/verify.py .gitignore
-App/Info.plist App/App.swift App/Measurement.swift App/Screen.swift Game/Coordinator.swift Game/Reader.swift
+App/Info.plist App/App.swift App/Setup.swift App/Measurement.swift App/Screen.swift Game/Coordinator.swift Game/Reader.swift
 Game/Plan.swift Game/Turn.swift Game/WindowPilot.swift Runtime/Device.swift Runtime/Engine.swift
 Runtime/Bridge/AdbClient.swift Runtime/Bridge/ScrcpyServer.swift Runtime/Bridge/ScrcpySession.swift
 Runtime/Bridge/FrameRenderer.swift Model/JevWorker.swift Model/worker.py Model/weights.py Model/source.py
 Model/source.sha256 Model/requirements.txt Engine/Android/Cargo.lock Engine/Android/Cargo.toml
 Engine/Android/dependencies.py Engine/Android/init.rs Engine/Android/src/main.rs Engine/Android/build.rs
 Engine/Android/libkrun.patch Engine/Android/memory.c Engine/Android/net.c Engine/engine.entitlements
-Engine/build.sh scripts/disks.py scripts/env.sh scripts/environment.example.sh Tests/BlockTests.swift
+Engine/build.sh scripts/bootstrap.py scripts/disks.py scripts/env.sh scripts/environment.example.sh Tests/BlockTests.swift
 Tests/WindowTests.swift Tests/TurnTests.swift Tests/Footprint.swift Tests/live.py Notices/Inquiline.txt
 Notices/libkrun.txt doctor.command prepare.command build.command test.command
 """.split()
@@ -84,6 +84,8 @@ def check_contract():
     require(len(hashes) == 1 and hashes == set(re.findall("[a-f0-9]{64}", disks)), "APK digest mismatch")
     require("com.blockdrop.game" in engine and "versionCode=792 " in engine, "Android package")
     require("QB_RUN" in engine and "QB_RUN" in (ROOT / "Tests/live.py").read_text(), "test disk isolation")
+    require("include_bytes!" not in (ROOT / "Engine/Android/init.rs").read_text(), "virtio_mmio must stay decoupled")
+    require("QB_BOOT_CPIO" in engine and "QB_BOOT_CPIO" in (ROOT / "Engine/Android/src/main.rs").read_text(), "boot.cpio env wiring")
     require("(deny network*)" in (ROOT / "Model/JevWorker.swift").read_text(), "model network policy")
     manifests = (ROOT / "Model/source.sha256").read_text().splitlines()
     require(all(re.fullmatch(r"[0-9a-f]{64}\s+[\w./-]+", line) and ".." not in line and

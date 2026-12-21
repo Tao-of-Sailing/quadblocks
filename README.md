@@ -75,7 +75,17 @@ Daily four-VM execution runs on our custom Rust / `libkrun` engine (`zjr`). **In
 
 ## Quickstart (macOS)
 
-### 1. Portable Source Check (Any OS with Python 3)
+### Option 1: Thin App Pre-release (`v1.1.0-preview.1`, Ad-hoc Signed)
+
+Download **[`quadblocks-1.1.0-preview.1-macos-arm64-adhoc.zip`](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.1.0-preview.1)** (`1.5 MB` download / `4.2 MB` app) and its `.sha256` manifest. The bundle contains only the Swift/AppKit shell, Rust `zjr` engine, decoupled `init`, and bootstrap scripts — no `virtio_mmio.ko`, Android image, APK, or model weights.
+
+1. Verify checksum (`shasum -a 256 -c quadblocks-1.1.0-preview.1-macos-arm64-adhoc.zip.sha256`), unzip, and move `QuadBlocks.app` to `/Applications`.
+2. Because this preview uses a local ad-hoc signature without Apple notarization, macOS Gatekeeper will warn on first launch: click **Cancel**, open **System Settings → Privacy & Security**, and click **Open Anyway** (keep Gatekeeper enabled).
+3. On first launch, the setup window checks **Inquiline 0.16.0** and **Python 3.13**, then downloads and verifies `virtio_mmio.ko` (packing `boot.cpio` locally), **BlockDrop 792**, four isolated Android 15 disks, and **OmniJev / Qwen3.5-0.8B** (~2.7 GB) into `~/Library/Application Support/QuadBlocksStandalone/`. *(Fresh-Mac end-to-end UI setup flow is not yet tested on a second clean machine.)*
+
+### Option 2: Build from Source
+
+#### 1. Portable Source Check (Any OS with Python 3)
 
 Checks manifest files, UTF-8 without BOM, privacy patterns, relative links, Python syntax, SHA-256 pins, and upstream notice digests. On macOS with Swift it also compiles and runs controller unit tests without downloading models or booting Android.
 
@@ -93,7 +103,7 @@ python scripts/verify.py
 
 *(Non-macOS environments run static checks only; Windows and Linux cannot build or launch the macOS app.)*
 
-### 2. Prepare, Test, Build & Launch
+#### 2. Prepare, Test, Build & Launch
 
 **Bash / Zsh (macOS)**
 
@@ -120,7 +130,7 @@ open ./dist/QuadBlocks.app
 - `./prepare.command` requires network access once to download and verify dependencies; subsequent builds work offline.
 - Built bundles use a local **ad-hoc** signature (`codesign --sign -`) without Apple notarization.
 
-### 3. Disposable Four-VM Acceptance Test
+#### 3. Disposable Four-VM Acceptance Test
 
 ```bash
 python3.13 Tests/live.py

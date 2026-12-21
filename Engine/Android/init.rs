@@ -38,7 +38,13 @@ fn attach(src: &CStr, target: &CStr, kind: &CStr, flags: usize) -> io::Result<()
     })
 }
 fn main() -> io::Result<()> {
-    let driver = include_bytes!("../../.build/next/virtio_mmio.ko");
+    let driver = fs::read("/virtio_mmio.ko")?;
+    if driver.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "missing /virtio_mmio.ko",
+        ));
+    }
     check(unsafe { init_module(driver.as_ptr(), driver.len(), c"".as_ptr()) })?;
     fs::create_dir_all("/dev")?;
     attach(c"devtmpfs", c"/dev", c"devtmpfs", 0)?;

@@ -75,7 +75,17 @@
 
 ## 快速上手（macOS）
 
-### 1. 便携源码自检（任意装有 Python 3 的系统）
+### 方式一：瘦壳预发布包（`v1.1.0-preview.1`，ad-hoc 签名）
+
+前往 **[Release v1.1.0-preview.1](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.1.0-preview.1)** 下载 `quadblocks-1.1.0-preview.1-macos-arm64-adhoc.zip`（下载 `1.5 MB` / 解压 `4.2 MB`）及 `.sha256` 校验文件。瘦壳包仅包含主程序、Rust `zjr` 引擎、解耦 `init` 与首次启动脚本，不含 `virtio_mmio.ko`、Android 镜像、APK 或模型权重。
+
+1. 校验摘要（`shasum -a 256 -c quadblocks-1.1.0-preview.1-macos-arm64-adhoc.zip.sha256`），解压后拖入 `/Applications`。
+2. 预发布包采用本机 ad-hoc 签名（未经 Apple 公证），首次打开若出现 Gatekeeper 拦截，请点「取消」，前往 **系统设置 → 隐私与安全性** 点击 **「仍要打开」**（保持系统 Gatekeeper 开启）。
+3. 首次启动会弹出准备窗口，检测 **Inquiline 0.16.0** 与 **Python 3.13** 后，一键下载校验 `virtio_mmio.ko`（在本地合成 `boot.cpio`）、**BlockDrop 792**、四张独立 Android 15 盘与 **OmniJev / Qwen3.5-0.8B**（约 2.7 GB）至 `~/Library/Application Support/QuadBlocksStandalone/`。*（空白第二台 Mac 上的完整首次弹窗端到端流程尚未实测。）*
+
+### 方式二：从源码构建
+
+#### 1. 便携源码自检（任意装有 Python 3 的系统）
 
 检查文件清单、UTF-8 无 BOM、隐私模式、相对链接、Python 语法、SHA-256 锁定值与上游许可摘要；在装有 Swift 的 macOS 上自动追加控制器单元测试，无需下载模型或启动虚拟机。
 
@@ -93,7 +103,7 @@ python scripts/verify.py
 
 *非 macOS 环境仅执行静态检查，Windows 或 Linux 无法编译运行本应用。*
 
-### 2. 环境检查、准备、测试、构建与启动
+#### 2. 环境检查、准备、测试、构建与启动
 
 **Bash / Zsh（macOS）**
 
@@ -120,7 +130,7 @@ open ./dist/QuadBlocks.app
 - `./prepare.command` 首次执行需要联网并校验摘要；完成后可离线编译与运行日常推理。
 - 构建产物使用本机临时签名（`codesign --sign -`），未经 Apple 公证。
 
-### 3. 独立临时盘四开验收
+#### 3. 独立临时盘四开验收
 
 ```bash
 python3.13 Tests/live.py

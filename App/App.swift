@@ -133,6 +133,7 @@ final class Arena: Top {
     var arena: Arena!
     var timer: Timer?
     var quitting = false
+    var setupController: SetupWindowController?
     let measurement = CommandLine.arguments.contains("--measure") ? Measurement() : nil
     static func main() {
         signal(SIGPIPE, SIG_IGN)
@@ -160,14 +161,19 @@ final class Arena: Top {
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
-        window.makeKeyAndOrderFront(nil)
-        if measurement == nil { NSApp.activate(ignoringOtherApps: true) }
+        let needsSetup = measurement == nil && (Bootstrap.checkStatus()?.all_ready == false)
+        if !needsSetup {
+            window.makeKeyAndOrderFront(nil)
+            if measurement == nil { NSApp.activate(ignoringOtherApps: true) }
+        }
         let menu = NSMenu()
         let sub = NSMenu()
         menu.addItem(NSMenuItem())
         menu.items[0].submenu = sub
         let aboutItem = sub.addItem(withTitle: "关于 QuadBlocks", action: #selector(showAbout), keyEquivalent: "")
         aboutItem.target = self
+        let setupItem = sub.addItem(withTitle: "环境与首次准备…", action: #selector(openSetup), keyEquivalent: "")
+        setupItem.target = self
         let noticesItem = sub.addItem(withTitle: "许可与说明", action: #selector(showNotices), keyEquivalent: "")
         noticesItem.target = self
         sub.addItem(.separator())
@@ -207,6 +213,7 @@ final class Arena: Top {
         }
         timer = Timer.scheduledTimer(withTimeInterval: 0.105, repeats: true) { [self] _ in
             guard !quitting else { return }
+            if setupController?.window.isVisible == true { return }
             let players = arena.pilot.windows
             if !players.contains(where: { $0.device.state == .starting || $0.device.state == .stopping }),
                 let next = players.first(where: { !$0.device.hasStarted })
@@ -217,6 +224,19 @@ final class Arena: Top {
             arena.refresh()
             measurement?.tick(arena)
         }
+        if needsSetup {
+            openSetup()
+        }
+    }
+    @objc func openSetup() {
+        if setupController == nil {
+            setupController = SetupWindowController { [weak self] in
+                guard let self else { return }
+                self.window.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+        setupController?.show()
     }
     @objc func showAbout() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"

@@ -25,6 +25,10 @@ final class Engine {
         if let path = ProcessInfo.processInfo.environment["QB_INQUILINE_APP"], !path.isEmpty {
             return URL(fileURLWithPath: path).appendingPathComponent("Contents")
         }
+        if let saved = UserDefaults.standard.string(forKey: "QBInquilineAppPath"), !saved.isEmpty {
+            let url = URL(fileURLWithPath: saved).appendingPathComponent("Contents")
+            if FileManager.default.fileExists(atPath: url.path) { return url }
+        }
         let files = FileManager.default
         let dirs = files.urls(for: .applicationDirectory, in: .localDomainMask)
             + files.urls(for: .applicationDirectory, in: .userDomainMask)
@@ -67,10 +71,17 @@ final class Engine {
             "-p", "(version 1)(allow default)(deny network-outbound (remote ip \"*:*\"))", binary.path,
         ]
         process.currentDirectoryURL = directory
+        let runtimeBoot = Self.runtime.appendingPathComponent("boot.cpio")
+        let bundledBoot = Bundle.main.url(forResource: "boot", withExtension: "cpio")
+        let bootPath = FileManager.default.fileExists(atPath: runtimeBoot.path)
+            ? runtimeBoot.path : (bundledBoot?.path ?? runtimeBoot.path)
+        guard FileManager.default.fileExists(atPath: bootPath)
+        else { throw RuntimeError("缺少 boot.cpio，请在首次启动窗口完成准备") }
         process.environment = [
             "HOME": NSHomeDirectory(), "PATH": "/usr/bin:/bin", "ANDROID_EMU_VK_ICD": "moltenvk",
             "VK_DRIVER_FILES": base + "/Resources/vulkan/MoltenVK_icd.json",
             "QB_INQUILINE_APP": contents.deletingLastPathComponent().path,
+            "QB_BOOT_CPIO": bootPath,
             "DYLD_FALLBACK_LIBRARY_PATH": base + "/Frameworks",
             "INQUILINE_FRAMES_SOCKET": directory.path + "/frames.sock",
             "MVK_CONFIG_LOG_LEVEL": "1", "MVK_CONFIG_RESUME_LOST_DEVICE": "1",

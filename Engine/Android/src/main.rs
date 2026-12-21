@@ -26,10 +26,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let out = io::stdout();
     let mut devices = krun::MmioDeviceManager::new();
-    let boot = std::env::current_exe()?
-        .parent()
-        .unwrap()
-        .join("../Resources/boot.cpio");
+    let boot = match std::env::var_os("QB_BOOT_CPIO") {
+        Some(path) if !path.is_empty() => Path::new(&path).to_path_buf(),
+        _ => std::env::current_exe()?
+            .parent()
+            .unwrap()
+            .join("../Resources/boot.cpio"),
+    };
+    if !boot.is_file() {
+        return Err("missing boot.cpio (run first-launch setup)".into());
+    }
     let payload = krun::Payload::load_external(
         &Path::new(&std::env::var("QB_INQUILINE_APP")?).join("Contents/Resources/vmlinux"),
         KernelFormat::Raw,
