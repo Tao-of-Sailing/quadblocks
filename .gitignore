@@ -26,5 +26,3 @@ SELF_CHECK.txt
 *.raw.*
 !docs/media/four-android-windows.gif
 !docs/assets/social-preview-quadblocks.png
-!docs/assets/hero-quadblocks.jpg
-!docs/assets/hero-quadblocks.zh-CN.jpg

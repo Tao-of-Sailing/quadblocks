@@ -24,8 +24,6 @@ With modest ambitions for now, it turned into **QuadBlocks**: four independent A
 
 ---
 
-![QuadBlocks editorial overview pairing the 2x2 Android preview with the hybrid control loop and thin-app architecture](docs/assets/hero-quadblocks.jpg)
-
 ![Early QuadBlocks build running four independent Android VMs playing BlockDrop side by side](docs/media/four-android-windows.gif)
 
 *5-second 1× recording from an early hybrid build titled `四窗方块` (Simplified Chinese UI), trimmed from original `01:09.000–01:14.000` to clip `00:00–00:05` (`800×894`, 60 frames, silent; separate from the 2026-12-20 verification run). Across these 5 seconds, verified drop counts move independently (`01`: 102→104, `02`: 104→106 / `Lines 3→4`, `03`: 92→93 / `Lines 5→6`, `04`: 98→100 / `Lines 5→6`). **BlockDrop** gameplay visuals belong to their upstream rights holders and are outside this repo's Apache-2.0 license. The desktop app UI in `v1.0` is Simplified Chinese. A `1600×1788` MP4 of the same clip is attached to [Release v1.0.0](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.0.0).*

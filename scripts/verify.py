@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = """
 README.md README.zh-CN.md LICENSE NOTICE BRAND_POLICY.md CONTRIBUTING.md SECURITY.md
-docs/VALIDATION.md docs/media/four-android-windows.gif docs/assets/social-preview-quadblocks.png docs/assets/hero-quadblocks.jpg docs/assets/hero-quadblocks.zh-CN.jpg
+docs/VALIDATION.md docs/media/four-android-windows.gif docs/assets/social-preview-quadblocks.png
 THIRD_PARTY_NOTICES.md ASSET_PROVENANCE.md scripts/verify.py .gitignore
 App/Info.plist App/App.swift App/Setup.swift App/Measurement.swift App/Screen.swift Game/Coordinator.swift Game/Reader.swift
 Game/Plan.swift Game/Turn.swift Game/WindowPilot.swift Runtime/Device.swift Runtime/Engine.swift
