@@ -24,6 +24,8 @@
 
 ---
 
+![QuadBlocks 首页总览海报：左侧展示四窗独立安卓实机画面，右侧呈现混合控制分工与瘦壳架构](docs/assets/hero-quadblocks.zh-CN.jpg)
+
 ![QuadBlocks 早期版本四窗独立运行 Android 并分别操作 BlockDrop 的 5 秒实机演示](docs/media/four-android-windows.gif)
 
 *5 秒原速（1×）实机片段，录自早期混合版（窗口标题为「四窗方块」，简体中文界面），截取原片 `01:09.000–01:14.000` 并归一化为 `00:00–00:05`（`800×894`、60 帧、无音轨；独立于 2026-12-20 验收局）。这 5 秒内四窗核实块数各自独立推进：`01` 为 102→104、`02` 为 104→106（`Lines 3→4`）、`03` 为 92→93（`Lines 5→6`）、`04` 为 98→100（`Lines 5→6`）。**BlockDrop** 游戏画面版权归原权利人所有，不在本仓库 Apache-2.0 授权范围内。同源 `1600×1788` 高清 MP4 附于 [Release v1.0.0](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.0.0)。*
