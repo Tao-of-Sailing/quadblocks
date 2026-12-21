@@ -8,9 +8,9 @@
 
 # quadblocks
 
-**在一台 Apple Silicon Mac 上同时运行四个独立 Android 系统，用一个本地 OmniJev 模型分窗操作四局 BlockDrop。**
+**本来只想在 Mac 上顺手多开几个手游号，折腾一圈发现不好用、用着也卡，索性自己搭了一个。**
 
-**QuadBlocks** 是基于 Swift/AppKit 与 Rust/libkrun 的原生 macOS 桌面应用：四个 Android 虚拟机并排运行，共用一个本机 Python 推理进程并配合几何规划分别操作各自棋盘。日常推理在本机完成，零云端 API Token。
+能力有限，目前先做成了 **QuadBlocks**：在一台 Apple Silicon Mac 上同时跑起四个独立 Android 15，用一个本机小模型（OmniJev）配合几何规划分窗玩四局俄罗斯方块，请大家鉴赏。日常推理在本机完成，零云端 API Token。
 
 [实测记录](docs/VALIDATION.md) · [第三方许可](THIRD_PARTY_NOTICES.md) · [素材来源](ASSET_PROVENANCE.md) · [品牌政策](BRAND_POLICY.md) · [发行页](https://github.com/Tao-of-Sailing/quadblocks/releases)
 
@@ -29,6 +29,12 @@
 *5 秒原速（1×）实机片段，录自早期混合版（窗口标题为「四窗方块」，简体中文界面），截取原片 `01:09.000–01:14.000` 并归一化为 `00:00–00:05`（`800×894`、60 帧、无音轨；独立于 2026-12-20 验收局）。这 5 秒内四窗核实块数各自独立推进：`01` 为 102→104、`02` 为 104→106（`Lines 3→4`）、`03` 为 92→93（`Lines 5→6`）、`04` 为 98→100（`Lines 5→6`）。**BlockDrop** 游戏画面版权归原权利人所有，不在本仓库 Apache-2.0 授权范围内。同源 `1600×1788` 高清 MP4 附于 [Release v1.0.0](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.0.0)。*
 
 ---
+
+## 起因
+
+最近想在 Mac 上同时多开几个手游号，试了一圈现成的安卓多开方案，感觉都不太顺手、用着也偏卡。干脆自己基于 **Inquiline** 与 **libkrun** 搭了四个隔离的 Android 15 虚拟机，每个窗口都有独立磁盘、原生画面和输入连接。
+
+四窗跑起来之后，又顺手接了一个本机 **OmniJev** 进程（配合几何规划与快算回退）来分窗玩四局开源方块游戏 **BlockDrop**，既图个好玩，也拿它当作多窗独立控制与随时人工接管的直观验证。项目目前还是个窄范围早期原型，欢迎大家鉴赏、提意见或一起折腾。
 
 ## 核心亮点
 
@@ -57,6 +63,8 @@
 ## 你需要准备什么 / 仓库包含什么
 
 本仓库采用**源码优先**方式发布，Git 与 Release 均不包含预编译 `.app`、APK、Android 镜像、虚拟磁盘或模型权重。
+
+日常四开跑的是自建的 Rust / `libkrun` 引擎 `zjr`；本机仍需安装 **Inquiline 0.16.0**，用来就地复用它的 Android 15 系统镜像、Linux 内核与 MoltenVK / gfxstream / slirp 运行库（首次制盘也会调用它做一次离线初始化），避免本仓库重复打包分发第三方二进制。
 
 | 需在本机准备 | 仓库内包含 |
 | --- | --- |
@@ -134,27 +142,17 @@ python3.13 Tests/live.py
 
 持久化存档位于 `~/Library/Application Support/QuadBlocksStandalone/792/{1..4}`，模型环境位于 `OmniJev`。同一磁盘请勿被两个实例同时打开。
 
-## 验证结果与适用边界
+## 实测概况
 
-完整记录、历史基线与口径说明见 [docs/VALIDATION.md](docs/VALIDATION.md)。
+- **实测环境与结果**：Apple M5 / `32 GiB` / macOS `26.6` 临时盘四开验收通过，核实落地 `52` 块（Jev `25` + 快算 `27`）、消 `14` 行，后续响应中位数 `196 ms`，六进程物理足迹采样峰值 `16.06 GB`。
+- **当前局限**：面向 BlockDrop 的混合控制原型（单模型轮询 + 几何规划与快算），不作通用手机代理；本轮呈现回调计数为 `0`，暂未测出真实显示帧率。
+- **尚未实测**：空白第二台 Mac 从零安装、`macOS 14` 最低系统、低于 `32 GiB` 内存、长时间稳定性、正式签名公证等。
 
-**2026-12-20 隔离实测**（Apple M5、`32 GiB`、macOS `26.6`、Swift `6.3.3`、Rust `1.100.1`、Python `3.13.17`、Inquiline `0.16.0`、Android 15、BlockDrop `1.0.82 / 792`、本地 OmniJev）：
+完整逐窗数据、历史基线与复现命令见 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
-| 窗口 | 核实落地 | Jev | 快算 | 核实消行 | 收到帧数 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 13 | 5 | 8 | 2 | 206 |
-| 2 | 13 | 8 | 5 | 4 | 234 |
-| 3 | 13 | 5 | 8 | 4 | 260 |
-| 4 | 13 | 7 | 6 | 4 | 289 |
-| 合计 | **52** | **25** | **27** | **14** | **989** |
+## 致谢
 
-- **耗时与内存**：四窗就绪 `41.43 s`，接管后 `27.30 s` 达标。模型共返回 `52` 次回复（与落地数各自独立统计）：首答 `7.43 s`，后续 `51` 次中位数 `196 ms`、P95 `226 ms`。六进程物理足迹采样峰值 `16.06 GB`（十进制，受共享页、压缩与交换影响）。
-- **同机早期混合版基线**：核实落地 `38` 次（Jev `23`、快算 `15`）、消行 `8` 行、后续响应中位数 `191 ms`、采样峰值 `16.01 GB`。
-
-**边界与未测项**：
-- 面向 BlockDrop 的混合控制应用（单模型轮询 + 几何规划），不含通用手机代理、四模型并行推理或纯模型独立消行。
-- 本轮呈现回调计数为 `0`，暂无法报告有效显示帧率与呈现延迟。
-- 尚未验证：第二台无缓存 Mac 从零安装、非默认 Inquiline 路径、`macOS 14` 最低系统版本、低于 `32 GiB` 内存规格、PowerShell 入口、长稳、全套人工键鼠、无障碍、多屏缩放、Developer ID 签名与 Apple 公证。
+这个小玩具能搭起来，离不开上游开源项目的积累：特别感谢 **[Inquiline](https://github.com/inquiline-app/inquiline)**（Apache-2.0）提供的 macOS Android 15 底层镜像、桥接协议与运行库参考，也感谢 **[libkrun](https://github.com/libkrun/libkrun)**、**[OmniJev](https://github.com/tinnel123666888/OmniJev)** / **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)** 与开源方块游戏 **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**。完整依赖与许可明细见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可、品牌与第三方致谢
 

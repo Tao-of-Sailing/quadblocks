@@ -8,9 +8,9 @@
 
 # quadblocks
 
-**Run four independent Android instances on one Apple Silicon Mac, driven per window by one local OmniJev model.**
+**I just wanted to keep a few mobile game accounts open side by side on my Mac. The multi-instance apps I tried felt clunky and sluggish, so I wired up my own.**
 
-**QuadBlocks** is a native Swift/AppKit + Rust/libkrun desktop app that boots four isolated Android VMs side by side and coordinates one local Python inference process with a geometric planner to play four boards of **BlockDrop** at once. Daily inference runs offline with zero cloud API tokens.
+With modest ambitions for now, it turned into **QuadBlocks**: four independent Android 15 VMs running on one Apple Silicon Mac, played window by window by a single local OmniJev model (with a geometric planner) running four rounds of **BlockDrop**. Daily inference runs offline with zero cloud API tokens. Come take a look.
 
 [Validation](docs/VALIDATION.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md) · [Asset Provenance](ASSET_PROVENANCE.md) · [Brand Policy](BRAND_POLICY.md) · [Releases](https://github.com/Tao-of-Sailing/quadblocks/releases)
 
@@ -29,6 +29,12 @@
 *5-second 1× recording from an early hybrid build titled `四窗方块` (Simplified Chinese UI), trimmed from original `01:09.000–01:14.000` to clip `00:00–00:05` (`800×894`, 60 frames, silent; separate from the 2026-12-20 verification run). Across these 5 seconds, verified drop counts move independently (`01`: 102→104, `02`: 104→106 / `Lines 3→4`, `03`: 92→93 / `Lines 5→6`, `04`: 98→100 / `Lines 5→6`). **BlockDrop** gameplay visuals belong to their upstream rights holders and are outside this repo's Apache-2.0 license. The desktop app UI in `v1.0` is Simplified Chinese. A `1600×1788` MP4 of the same clip is attached to [Release v1.0.0](https://github.com/Tao-of-Sailing/quadblocks/releases/tag/v1.0.0).*
 
 ---
+
+## Why I Built This
+
+I recently wanted to keep a few mobile game accounts open side by side on my Mac. None of the Android multi-instance apps I tried felt great to use, and they felt sluggish on my machine — so I wired together four isolated VMs on top of **Inquiline** and **libkrun**, each with its own disk, native frame stream, and input socket.
+
+Once four windows were up, I threw in one local **OmniJev** worker (paired with a geometric planner and fast-solver fallback) to play four boards of open-source **BlockDrop** at once — partly for fun, and partly as a visual check for per-window control and instant manual takeover. It is still an early, narrow prototype; feedback and ideas are welcome.
 
 ## Highlights
 
@@ -57,6 +63,8 @@
 ## What You Provide vs. What You Get
 
 This is a **source-only** repository. Prebuilt `.app` bundles, APKs, Android images, virtual disks, and model weights are excluded from Git and Releases.
+
+Daily four-VM execution runs on our custom Rust / `libkrun` engine (`zjr`). **Inquiline 0.16.0** is still required locally so QuadBlocks can reuse its Android 15 disk image, Linux kernel, and MoltenVK / gfxstream / slirp libraries in place (plus a one-time offline disk initialization) without rebundling third-party binaries.
 
 | You Provide Locally | Included in This Repo |
 | --- | --- |
@@ -134,27 +142,17 @@ Clones the prepared blank template onto four temporary APFS disks under `/tmp`, 
 
 Persistent disks live under `~/Library/Application Support/QuadBlocksStandalone/792/{1..4}`, with the model environment under `OmniJev`. Avoid opening the same disk from two instances simultaneously.
 
-## Verification Summary & Scope Boundaries
+## Verification Snapshot
 
-Full logs, historical baseline, and metric definitions live in [docs/VALIDATION.md](docs/VALIDATION.md).
+- **Measured run:** Passed isolated temporary-disk 4-VM acceptance on Apple M5 / `32 GiB` / macOS `26.6` — `52` verified drops (`25` Jev + `27` fast-solver), `14` clears, `196 ms` median subsequent model reply, and `16.06 GB` peak 6-process physical footprint sample.
+- **Current scope:** Hybrid control prototype built for BlockDrop (single-model round-robin + geometric planner and fast-solver), scoped away from general phone automation. Presentation callback count reported `0`, so effective display FPS remains unmeasured.
+- **Untested:** Fresh cacheless second Mac, `macOS 14` minimum OS target, RAM below `32 GiB`, long-duration stability, full manual input sweep, Developer ID signing, and Apple notarization.
 
-**2026-12-20 isolated run** — Apple M5, `32 GiB`, macOS `26.6`, Swift `6.3.3`, Rust `1.100.1`, Python `3.13.17`, Inquiline `0.16.0`, Android 15, BlockDrop `1.0.82 (792)`, local OmniJev:
+Full per-window tables, earlier baseline, and reproduction commands live in [docs/VALIDATION.md](docs/VALIDATION.md).
 
-| Slot | Verified Drops | Jev | Fast-Solver | Verified Clears | Received Frames |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 13 | 5 | 8 | 2 | 206 |
-| 2 | 13 | 8 | 5 | 4 | 234 |
-| 3 | 13 | 5 | 8 | 4 | 260 |
-| 4 | 13 | 7 | 6 | 4 | 289 |
-| Total | **52** | **25** | **27** | **14** | **989** |
+## Acknowledgements
 
-- **Timing & memory:** Four VMs ready in `41.43 s`; acceptance met `27.30 s` after takeover. `52` model replies (tracked separately from landings): first reply `7.43 s`, subsequent `51` replies `196 ms` median / `226 ms` P95. Peak 6-process physical footprint sample: `16.06 GB` (decimal; influenced by shared pages, compression, and swap).
-- **Earlier hybrid baseline (same machine):** `38` verified drops (`23` Jev, `15` fast-solver), `8` clears, `191 ms` median reply, `16.01 GB` peak sample.
-
-**Scope & untested items:**
-- Single-purpose hybrid controller for BlockDrop (not a generic phone agent, not pure-model play, and not four parallel model processes).
-- Presentation callback count reported `0` in the 2026-12-20 run, so effective display FPS and presentation latency remain unmeasured.
-- Untested: fresh cacheless second Mac, custom Inquiline paths, `macOS 14` minimum OS target, RAM below `32 GiB`, PowerShell wrapper execution, long-duration stability, full manual keyboard/mouse sweep, accessibility, multi-monitor scaling, Developer ID signing, and Apple notarization.
+This little experiment stands on the shoulders of upstream open-source projects: special thanks to **[Inquiline](https://github.com/inquiline-app/inquiline)** (Apache-2.0) for the macOS Android 15 base image, bridge protocol, and runtime reference, as well as **[libkrun](https://github.com/libkrun/libkrun)**, **[OmniJev](https://github.com/tinnel123666888/OmniJev)** / **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)**, and the open-source game **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**. Full dependency and license details are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License, Brand Marks & Notices
 
