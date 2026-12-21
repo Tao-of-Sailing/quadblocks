@@ -152,7 +152,7 @@ python3.13 Tests/live.py
 
 ## 致谢
 
-这个小玩具能搭起来，离不开上游开源项目的积累：特别感谢 **[Inquiline](https://github.com/inquiline-app/inquiline)**（Apache-2.0）提供的 macOS Android 15 底层镜像、桥接协议与运行库参考，也感谢 **[libkrun](https://github.com/libkrun/libkrun)**、**[OmniJev](https://github.com/tinnel123666888/OmniJev)** / **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)** 与开源方块游戏 **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**。完整依赖与许可明细见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+这个小玩具能搭起来，离不开上游开源项目的积累：特别感谢 **[Inquiline](https://github.com/inquiline-app/inquiline)**（Apache-2.0）提供的 macOS Android 15 底层镜像、桥接协议与运行库参考，也感谢 **[libkrun](https://github.com/libkrun/libkrun)**、**[OmniJev](https://github.com/tinnel123666888/OmniJev)**（[官网](https://omnijev.net/) · [OmniJev-0.8B 适配器](https://huggingface.co/tinnel123/OmniJev-0.8B)，北京中关村学院、中国科学院自动化研究所、智进化）/ **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)** 与开源方块游戏 **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**。完整依赖与许可明细见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可、品牌与第三方致谢
 

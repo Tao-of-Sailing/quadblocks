@@ -152,7 +152,7 @@ Full per-window tables, earlier baseline, and reproduction commands live in [doc
 
 ## Acknowledgements
 
-This little experiment stands on the shoulders of upstream open-source projects: special thanks to **[Inquiline](https://github.com/inquiline-app/inquiline)** (Apache-2.0) for the macOS Android 15 base image, bridge protocol, and runtime reference, as well as **[libkrun](https://github.com/libkrun/libkrun)**, **[OmniJev](https://github.com/tinnel123666888/OmniJev)** / **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)**, and the open-source game **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**. Full dependency and license details are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This little experiment stands on the shoulders of upstream open-source projects: special thanks to **[Inquiline](https://github.com/inquiline-app/inquiline)** (Apache-2.0) for the macOS Android 15 base image, bridge protocol, and runtime reference, as well as **[libkrun](https://github.com/libkrun/libkrun)**, **[OmniJev](https://github.com/tinnel123666888/OmniJev)** ([project site](https://omnijev.net/) · [OmniJev-0.8B adapter](https://huggingface.co/tinnel123/OmniJev-0.8B), Beijing Zhongguancun Academy, Institute of Automation of the Chinese Academy of Sciences, and Zevo) / **[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)**, and the open-source game **[BlockDrop](https://github.com/brandonp2412/BlockDrop)**. Full dependency and license details are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License, Brand Marks & Notices
 

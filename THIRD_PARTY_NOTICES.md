@@ -30,11 +30,11 @@
 | BlockDrop 1.0.82 / 792 | BlockDrop upstream · MIT。核对的是源树快照，APK 内素材另计 | [原文](https://github.com/brandonp2412/BlockDrop/blob/f8d5eb6069494f59f723d8ee4885a2ec5ce4fdae/LICENSE) | 184812c09a5c |
 | Linux 7.2 | Linux kernel contributors · 上游 COPYING | [原文](https://github.com/torvalds/linux/blob/v7.2/COPYING) | fb5a425bd3b3 |
 | Linux GPL-2.0 | Linux kernel contributors · GPL-2.0 | [原文](https://github.com/torvalds/linux/blob/v7.2/LICENSES/preferred/GPL-2.0) | 8780e78a1a73 |
-| OmniJev v1.1 / MPS 适配 | OmniJev · Apache-2.0，保留上游附注 | [原文](https://github.com/tinnel123666888/OmniJev/blob/5da4b5c4cd5cc2acb96d18beecbdf5972231ef1b/LICENSE) | c35d34d2a8cc |
+| OmniJev v1.1 / MPS 适配 | Beijing Zhongguancun Academy, Institute of Automation of the Chinese Academy of Sciences, and Zevo（北京中关村学院、中国科学院自动化研究所、智进化）· Apache-2.0，保留上游附注（[官网](https://omnijev.net/)） | [原文](https://github.com/tinnel123666888/OmniJev/blob/5da4b5c4cd5cc2acb96d18beecbdf5972231ef1b/LICENSE) | c35d34d2a8cc |
 | Qwen3.5-0.8B | Qwen · Apache-2.0，保留上游附注 | [原文](https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/LICENSE) | bbedc3fda330 |
-| OmniJev-0.8B adapter | OmniJev · Apache-2.0，保留上游附注 | [原文](https://huggingface.co/tinnel123/OmniJev-0.8B/blob/3c9aa908f3c9d3f3ccf16bb281ee705d9e98252f/LICENSE) | c35d34d2a8cc |
+| [OmniJev-0.8B adapter](https://huggingface.co/tinnel123/OmniJev-0.8B) | Beijing Zhongguancun Academy, Institute of Automation of the Chinese Academy of Sciences, and Zevo（北京中关村学院、中国科学院自动化研究所、智进化）· Apache-2.0，保留上游附注 | [原文](https://huggingface.co/tinnel123/OmniJev-0.8B/blob/3c9aa908f3c9d3f3ccf16bb281ee705d9e98252f/LICENSE) | c35d34d2a8cc |
 
-[模型加载脚本](Model/source.py)只在准备阶段为 MPS 生成本机副本。OmniJev 许可附注提及另一款底座，当前实际下载的是 [weights.py](Model/weights.py) 所列 Qwen3.5-0.8B 与适配器。两份许可分别核对。未随源码分发模型、Android 镜像、APK、预编译库或 Linux 模块。发布二进制前须另审模块、对应源码、上游声明及游戏素材。界面使用系统字体，未分发字体文件。
+[模型加载脚本](Model/source.py)只在准备阶段为 MPS 生成本机副本。OmniJev 上游 `LICENSE` 头仍提及旧底座 `Qwen3-VL-4B-Instruct`，当前 `v1.1` 文档与 [weights.py](Model/weights.py) 实际下载的是 `Qwen/Qwen3.5-0.8B` 与 `tinnel123/OmniJev-0.8B` 适配器（各自均为 Apache-2.0，两份许可分别核对）。未随源码分发模型、Android 镜像、APK、预编译库或 Linux 模块。发布二进制前须另审模块、对应源码、上游声明及游戏素材。界面使用系统字体，未分发字体文件。
 
 ## Python 环境
 
